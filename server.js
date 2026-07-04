@@ -36,7 +36,7 @@ app.get('/', (req, res) => {
   res.json({
     name: 'blacktroll',
     description:
-      'pump.fun creator fees → buy back BLACKTROLL → sent to the Ansem wallet (every 3 minutes)',
+      'pump.fun creator fees → buy back BLACKTROLL → √-weighted airdrop to $ANSEM holders (unannounced drops)',
     dryRun: config.dryRun,
     wallet: walletPubkey(),
     endpoints: [

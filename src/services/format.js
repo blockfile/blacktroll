@@ -117,10 +117,10 @@ function buildUnclaimedPayload(sol, price) {
   };
 }
 
-// Headline numbers for the frontend: BLACKTROLL bought back and sent to the
-// reward wallet. byMint is keyed by reward_mint (repo.getAirdropTotals):
-// { sends, totalUi, holders }.
-function toPublicSummary({ stats, byMint, price, tokenMint, rewardWallet, marketCapUsd = null }) {
+// Headline numbers for the frontend: BLACKTROLL bought back and airdropped
+// √-weighted to $ANSEM holders. byMint is keyed by reward_mint
+// (repo.getAirdropTotals): { sends, totalUi, holders }.
+function toPublicSummary({ stats, byMint, recipients = 0, price, tokenMint, marketCapUsd = null }) {
   const z = { totalUi: 0, holders: 0, sends: 0 };
   const bought = byMint[tokenMint] || z;
   const claimedSol = stats.total_sol_claimed || 0;
@@ -128,10 +128,11 @@ function toPublicSummary({ stats, byMint, price, tokenMint, rewardWallet, market
     creatorFeesClaimedSol: claimedSol,
     creatorFeesClaimedUsd: +(claimedSol * (price || 0)).toFixed(2),
     marketCapUsd: marketCapUsd ?? null,
-    // BLACKTROLL bought back and delivered to the reward wallet
+    // BLACKTROLL bought back and airdropped to $ANSEM holders
     buybackDistributed: bought.totalUi,
+    // the latest drop's recipient count
+    holders: recipients,
     distributions: bought.sends,
-    recipient: rewardWallet ?? null,
   };
 }
 

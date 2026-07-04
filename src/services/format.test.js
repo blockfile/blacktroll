@@ -49,26 +49,26 @@ test('toPublicStats drops threshold/dev/liquidity fields', () => {
   }
 });
 
-test('toPublicSummary reports the buyback totals and the reward wallet', () => {
+test('toPublicSummary reports the buyback totals and the latest drop recipients', () => {
   const out = toPublicSummary({
     stats: { total_sol_claimed: 10 },
-    byMint: { TROLL: { sends: 5, totalUi: 2000, holders: 1 } },
+    byMint: { TROLL: { sends: 5, totalUi: 2000, holders: 40 } },
+    recipients: 42,
     price: 150,
     tokenMint: 'TROLL',
-    rewardWallet: 'GV6UUmNxz2RpKxmNAPadYKb7uQpszwqQAu3qLJxVdC52',
     marketCapUsd: 55_620_000,
   });
   assert.strictEqual(out.creatorFeesClaimedSol, 10);
   assert.strictEqual(out.creatorFeesClaimedUsd, 1500);
   assert.strictEqual(out.buybackDistributed, 2000);
+  assert.strictEqual(out.holders, 42); // the latest drop's recipient count
   assert.strictEqual(out.distributions, 5);
-  assert.strictEqual(out.recipient, 'GV6UUmNxz2RpKxmNAPadYKb7uQpszwqQAu3qLJxVdC52');
   assert.strictEqual(out.marketCapUsd, 55_620_000);
   assert.ok(!('ansemDistributed' in out), 'ansemDistributed should be gone');
-  assert.ok(!('holders' in out), 'holders should be gone (single fixed recipient)');
+  assert.ok(!('recipient' in out), 'single-wallet recipient field should be gone');
 });
 
 test('toPublicSummary marketCapUsd defaults to null when not provided', () => {
-  const out = toPublicSummary({ stats: {}, byMint: {}, price: 0, tokenMint: 'TROLL', rewardWallet: 'W' });
+  const out = toPublicSummary({ stats: {}, byMint: {}, price: 0, tokenMint: 'TROLL' });
   assert.strictEqual(out.marketCapUsd, null);
 });
