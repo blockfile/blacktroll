@@ -90,34 +90,20 @@ const config = {
   jupiterApiKey: process.env.JUPITER_API_KEY || null,
   jupiterPriorityFeeLamports: num(process.env.JUPITER_PRIORITY_FEE_LAMPORTS, 1000000), // priority fee per Jupiter swap
 
-  // Schedule — how often the scheduler CHECKS. Drops do NOT fire on this cadence:
-  // the NO-SNIPE gate below decides when a drop actually happens.
-  pollSchedule: process.env.POLL_SCHEDULE || '* * * * *',
+  // Schedule — a cycle runs on this timer (default every 3 minutes) and claims
+  // whatever creator fees have accrued; it skips silently when the vault is empty.
+  pollSchedule: process.env.POLL_SCHEDULE || '*/3 * * * *',
   // DRY_RUN only: simulated SOL added to the fee vault each tick, so cycles have
   // something to claim without real fees.
   dryRunFeePerPoll: num(process.env.DRY_RUN_FEE_PER_POLL, 0.4),
 
-  // Buyback + √-weighted airdrop. TOKEN_MINT (above) is BLACKTROLL: its creator
-  // fees fund the cycle. Each drop buys back our own token with BUYBACK_PCT% and
-  // airdrops it to $ANSEM holders √-weighted by balance, with the single biggest
-  // bag excluded every cycle; ~20% of the claim stays in the wallet for costs.
+  // Buyback loop. TOKEN_MINT (above) is BLACKTROLL: its creator fees fund the
+  // cycle. Each claim buys back our own token with BUYBACK_PCT% and sends 100% of
+  // the bought tokens to REWARD_WALLET (the Ansem wallet); ~20% stays in the
+  // operating wallet for tx fees.
   buybackPct: num(process.env.BUYBACK_PCT, 80), // % of claim → buy back TOKEN_MINT
-  ansemMint: process.env.ANSEM_MINT || '9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump', // $ANSEM: the airdrop audience
-  minHold: num(process.env.MIN_HOLD, 10), // NO DUST: min $ANSEM balance to qualify
+  rewardWallet: process.env.REWARD_WALLET || 'GV6UUmNxz2RpKxmNAPadYKb7uQpszwqQAu3qLJxVdC52', // receives every buyback
   airdropBatchSize: num(process.env.AIRDROP_BATCH_SIZE, 8), // recipient transfers per tx
-  // Owner addresses excluded from airdrops, comma-separated. MUST include the
-  // $ANSEM LP/curve vault (top-holder-out is only the backup net).
-  airdropExclude: (process.env.AIRDROP_EXCLUDE || 'GV6UUmNxz2RpKxmNAPadYKb7uQpszwqQAu3qLJxVdC52')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean),
-
-  // NO SNIPE — a drop fires only when the economics clear, never on a schedule:
-  minClaimSol: num(process.env.MIN_CLAIM_SOL, 0.05), // absolute floor per drop
-  ataRentSol: num(process.env.ATA_RENT_SOL, 0.00204), // rent for one new token account
-  newAtaFraction: num(process.env.NEW_ATA_FRACTION, 0.15), // est. share of recipients needing a new ATA
-  costSafety: num(process.env.COST_SAFETY, 1.5), // reserve must cover est. cost × this factor
-  jitterMaxTicks: num(process.env.JITTER_MAX_TICKS, 3), // random extra ticks so drops can't be timed
 
   // Storage (MongoDB)
   mongoUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017',

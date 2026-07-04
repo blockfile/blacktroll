@@ -2,10 +2,8 @@
 
 const cron = require('node-cron');
 const config = require('../config');
-const repo = require('../db/repository');
 const { runCycle } = require('./cycle');
 const { getClaimableSol, simulateFeeAccrual } = require('../solana/pumpfun');
-const { shouldFire } = require('../services/economics');
 const bus = require('../events');
 
 const state = {
@@ -15,15 +13,14 @@ const state = {
   lastRunAt: null,
   lastResult: null, // { id, status }
   lastClaimable: null,
-  jitterLeft: null, // NO SNIPE: random extra ticks once the gate clears
   startedAt: null,
 };
 
 /**
- * One scheduler tick (every POLL_SCHEDULE — a CHECK, not a drop). Advances the
- * simulated vault (DRY_RUN only), reads the claimable balance, and fires a drop
- * ONLY when the NO-SNIPE economics clear (see services/economics.js), after a
- * random 0..JITTER_MAX_TICKS delay so drops can't be timed. Overlap-guarded.
+ * One timer tick (every POLL_SCHEDULE, default 3 minutes). Advances the simulated
+ * vault (DRY_RUN only), reads the claimable creator-fee balance, and runs a cycle
+ * claiming WHATEVER has accrued. Skips silently (no cycle row) when the vault is
+ * empty. Overlap-guarded.
  * @param {string} trigger 'poll' | 'manual'
  * @returns {Promise<{ran:boolean, claimable?:number, reason?:string, cycle?:object}>}
  */
@@ -37,23 +34,9 @@ async function pollOnce(trigger) {
   simulateFeeAccrual(); // no-op in live mode
   const claimable = await getClaimableSol();
   state.lastClaimable = claimable;
-
-  const lastRecipients = await repo.getLatestRecipients().catch(() => 0);
-  const gate = shouldFire({ claimable, lastRecipients, cfg: config });
-  if (!gate.fire) {
-    state.jitterLeft = null; // economics dipped — re-roll the jitter next time
-    return { ran: false, claimable, reason: gate.reason };
+  if (!(claimable > 0)) {
+    return { ran: false, claimable, reason: 'nothing claimable' };
   }
-
-  // NO SNIPE: once eligible, wait a random number of extra ticks before firing.
-  if (state.jitterLeft == null) {
-    state.jitterLeft = Math.floor(Math.random() * (config.jitterMaxTicks + 1));
-  }
-  if (state.jitterLeft > 0) {
-    state.jitterLeft -= 1;
-    return { ran: false, claimable, reason: 'jitter' };
-  }
-  state.jitterLeft = null;
 
   state.isRunning = true;
   state.lastRunAt = new Date().toISOString();
@@ -76,7 +59,7 @@ function start() {
     pollOnce('poll').catch((err) => console.error('[scheduler] poll error:', err));
   });
   console.log(
-    `[scheduler] started — checking "${config.pollSchedule}"; drops fire when the economics clear (dryRun=${config.dryRun})`
+    `[scheduler] started — claims on schedule "${config.pollSchedule}" (dryRun=${config.dryRun})`
   );
 }
 

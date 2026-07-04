@@ -48,7 +48,7 @@ async function finishCycle(id, fields) {
     'mode',
     'pool',
     'sol_claimed',
-    'recipients',
+    'eligible_holders',
     'dev_fee',
     'dev_wallet',
     'lock_cost',
@@ -225,19 +225,6 @@ async function getAirdropTotals() {
   return byMint;
 }
 
-// Recipient count from the most recent drop that recorded one — feeds the
-// NO-SNIPE cost estimate and /summary's holders figure.
-async function getLatestRecipients() {
-  const db = getDb();
-  const [row] = await db
-    .collection('cycles')
-    .find({ recipients: { $ne: null } }, { projection: { recipients: 1, _id: 0 } })
-    .sort({ id: -1 })
-    .limit(1)
-    .toArray();
-  return row ? row.recipients || 0 : 0;
-}
-
 module.exports = {
   createCycle,
   finishCycle,
@@ -250,5 +237,4 @@ module.exports = {
   addAirdrop,
   getAirdrops,
   getAirdropTotals,
-  getLatestRecipients,
 };

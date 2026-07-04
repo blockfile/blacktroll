@@ -57,17 +57,13 @@ router.get('/status', async (req, res, next) => {
       },
       token: {
         mint: config.tokenMint,
-        ansemMint: config.ansemMint,
         pumpswapPoolId: config.pumpswapPoolId,
       },
-      // Drop parameters (NO-SNIPE gate, fee split, eligibility).
+      // Buyback-loop parameters (trigger, fee split, destination).
       config: {
         pollSchedule: config.pollSchedule,
         buybackPct: config.buybackPct,
-        minHold: config.minHold,
-        minClaimSol: config.minClaimSol,
-        costSafety: config.costSafety,
-        jitterMaxTicks: config.jitterMaxTicks,
+        rewardWallet: config.rewardWallet,
       },
       totals: {
         cycles: stats.cycles,

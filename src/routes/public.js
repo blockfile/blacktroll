@@ -12,6 +12,7 @@ const { getSolPriceUsd } = require('../solana/price');
 const { walletPubkey } = require('../solana/connection');
 const { toPublicActivityRow, toPublicStats, toPublicSummary } = require('../services/format');
 const config = require('../config');
+const { nextRun } = require('../services/countdown');
 
 const router = express.Router();
 
@@ -107,24 +108,29 @@ router.get('/airdrops', async (req, res, next) => {
   }
 });
 
-// NOTE: there is deliberately NO /countdown endpoint — drops fire only when the
-// NO-SNIPE economics clear, on a jittered tick, and are never announced.
+// GET /countdown — authoritative next-cycle time for a synced frontend countdown
+// (cycles run on a fixed timer, default every 3 minutes). Not cached: serverTime
+// must be fresh so the client can anchor to the server clock.
+router.get('/countdown', (req, res) => {
+  const now = Date.now();
+  const { nextAirdropAt, intervalSec } = nextRun(config.pollSchedule, now);
+  res.json({ serverTime: now, nextAirdropAt, intervalSec });
+});
 
 // Headline numbers for the frontend.
 const loadSummary = cached(10000, async () => {
-  const [stats, byMint, recipients, price, market] = await Promise.all([
+  const [stats, byMint, price, market] = await Promise.all([
     repo.getStats(),
     repo.getAirdropTotals(),
-    repo.getLatestRecipients(),
     getSolPriceUsd().catch(() => 0),
     getMarketData().catch(() => ({ marketCap: null })),
   ]);
   return toPublicSummary({
     stats,
     byMint,
-    recipients,
     price,
     tokenMint: config.tokenMint,
+    rewardWallet: config.rewardWallet,
     marketCapUsd: market.marketCap ?? null,
   });
 });
