@@ -109,7 +109,7 @@ router.get('/airdrops', async (req, res, next) => {
 });
 
 // GET /countdown — authoritative next-cycle time for a synced frontend countdown
-// (cycles run on a fixed timer, default every 3 minutes). Not cached: serverTime
+// (cycles run on a fixed timer, default every 5 minutes). Not cached: serverTime
 // must be fresh so the client can anchor to the server clock.
 router.get('/countdown', (req, res) => {
   const now = Date.now();

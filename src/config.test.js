@@ -6,7 +6,7 @@ test('config exposes BLACKTROLL buyback-loop defaults', () => {
   const config = require('./config');
   assert.strictEqual(config.buybackPct, 80);
   assert.strictEqual(config.rewardWallet, 'GV6UUmNxz2RpKxmNAPadYKb7uQpszwqQAu3qLJxVdC52');
-  assert.strictEqual(config.pollSchedule, '*/3 * * * *');
+  assert.strictEqual(config.pollSchedule, '*/5 * * * *');
   assert.strictEqual(config.dryRunFeePerPoll, 0.4);
   assert.strictEqual(config.airdropBatchSize, 8);
   assert.strictEqual(config.mongoDb, 'blacktroll');

@@ -90,9 +90,9 @@ const config = {
   jupiterApiKey: process.env.JUPITER_API_KEY || null,
   jupiterPriorityFeeLamports: num(process.env.JUPITER_PRIORITY_FEE_LAMPORTS, 1000000), // priority fee per Jupiter swap
 
-  // Schedule — a cycle runs on this timer (default every 3 minutes) and claims
+  // Schedule — a cycle runs on this timer (default every 5 minutes) and claims
   // whatever creator fees have accrued; it skips silently when the vault is empty.
-  pollSchedule: process.env.POLL_SCHEDULE || '*/3 * * * *',
+  pollSchedule: process.env.POLL_SCHEDULE || '*/5 * * * *',
   // DRY_RUN only: simulated SOL added to the fee vault each tick, so cycles have
   // something to claim without real fees.
   dryRunFeePerPoll: num(process.env.DRY_RUN_FEE_PER_POLL, 0.4),
